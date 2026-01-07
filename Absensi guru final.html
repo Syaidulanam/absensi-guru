@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Absensi Guru Pro - SDN Sumberejo</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" />
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --bg-body: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --radius: 16px;
+            --shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+        }
+
+        body.dark-mode {
+            --bg-body: #0f172a;
+            --bg-card: #1e293b;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: #334155;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background: var(--bg-body); color: var(--text-main); transition: 0.3s; min-height: 100vh; display: flex; flex-direction: column; }
+        .hidden { display: none !important; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; width: 100%; flex: 1; }
+
+        /* Splash Screen */
+        #splash { position: fixed; inset: 0; background: var(--primary); z-index: 1000; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; transition: 0.5s; }
+
+        /* Navbar */
+        nav { background: var(--bg-card); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100; }
+        .nav-brand { display: flex; align-items: center; gap: 12px; }
+        #display-logo { width: 40px; height: 40px; object-fit: contain; border-radius: 6px; }
+
+        /* Cards & UI */
+        .card { background: var(--bg-card); border-radius: var(--radius); padding: 1.5rem; border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 1.5rem; }
+        .btn { padding: 0.8rem 1.5rem; border-radius: 10px; border: none; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; font-size: 0.9rem; justify-content: center; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--secondary); color: white; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
+        .btn-sm { padding: 0.5rem 1rem; font-size: 0.8rem; }
+        
+        input, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-body); color: var(--text-main); margin-bottom: 10px; font-size: 1rem; }
+
+        /* Camera */
+        #video-container { width: 100%; max-width: 450px; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #000; position: relative; }
+        video { width: 100%; display: block; }
+        .mirror { transform: scaleX(-1); }
+
+        /* Table */
+        .table-container { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: center; padding: 0.5rem; background: var(--bg-body); font-size: 0.7rem; color: var(--text-muted); min-width: 28px; font-weight: 600; white-space: nowrap; }
+        td { padding: 0.4rem; border-bottom: 1px solid var(--border); font-size: 0.8rem; text-align: center; cursor: pointer; transition: background-color 0.2s;}
+        td:hover { background-color: var(--bg-body); }
+        .name-cell { text-align: left !important; min-width: 200px; cursor: default; }
+        .name-cell:hover { background-color: transparent; }
+        
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+        .badge-h { background: #dcfce7; color: #166534; }
+        .badge-s { background: #fef9c3; color: #854d0e; }
+        .badge-i { background: #e0f2fe; color: #075985; }
+        .badge-a { background: #fee2e2; color: #991b1b; }
+        .badge-empty { background: transparent; }
+
+        /* Calendar View */
+        .calendar-cell { 
+            width: 28px; 
+            height: 28px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            cursor: pointer;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+        .calendar-cell.h { background: #dcfce7; color: #166534; }
+        .calendar-cell.s { background: #fef9c3; color: #854d0e; }
+        .calendar-cell.i { background: #e0f2fe; color: #075985; }
+        .calendar-cell.a { background: #fee2e2; color: #991b1b; }
+
+        /* Footer */
+        footer { text-align: center; padding: 1.5rem 0; color: var(--text-muted); font-size: 0.85rem; font-weight: 500; border-top: 1px solid var(--border); width: 100%; background: var(--bg-card); margin-top: auto; }
+
+        /* Print Style */
+        #print-header { display: none; text-align: center; border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 20px; }
+
+        @media print {
+            nav, .btn, .no-print, #section-absensi, #section-setup, #login-view, footer { display: none !important; }
+            #print-header { display: flex; align-items: center; justify-content: center; gap: 20px; }
+            .container { max-width: 100%; margin: 0; padding: 0; }
+            .card { border: none; box-shadow: none; }
+            th, td { font-size: 0.6rem; padding: 0.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="splash">
+        <span class="material-symbols-rounded" style="font-size: 4rem;">verified_user</span>
+        <h2 style="margin-top: 1rem;">SAG SUMBEREJO</h2>
+        <p>Sistem Absensi Digital</p>
+    </div>
+
+    <section id="login-view" class="container">
+        <div style="margin-top: 10vh;">
+            <div class="card" style="text-align: center;">
+                <img id="login-logo" src="https://i.ibb.co.com/yFBxwS4c/logo-sumberejo.png" style="width: 80px; margin-bottom: 1rem;">
+                <h2>Login Admin</h2>
+                <form id="login-form" style="margin-top: 1.5rem;">
+                    <input type="text" id="username" placeholder="Username (adminks)" required>
+                    <input type="password" id="password" placeholder="Password (admin123)" required>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Masuk</button>
+                </form>
+            </div>
+            <div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-top: 1rem;">
+                @SDN Sumberejo-Muhammad Sholeh,S.Pd.,Gr
+            </div>
+        </div>
+    </section>
+
+    <section id="app-view" class="hidden" style="width: 100%; display: flex; flex-direction: column; flex: 1;">
+        <nav>
+            <div class="nav-brand">
+                <img id="display-logo" src="https://i.ibb.co.com/yFBxwS4c/logo-sumberejo.png" alt="Logo">
+                <span id="display-school-name" style="font-weight: 800;">SDN SUMBEREJO</span>
+            </div>
+            <div style="display: flex; gap: 8px;">
+                <button class="btn btn-outline" onclick="app.toggleDarkMode()"><span class="material-symbols-rounded">dark_mode</span></button>
+                <button class="btn btn-outline" onclick="app.logout()"><span class="material-symbols-rounded">logout</span></button>
+            </div>
+        </nav>
+
+        <div class="container">
+            <div id="print-header">
+                <img id="print-logo" src="https://i.ibb.co.com/yFBxwS4c/logo-sumberejo.png" style="width: 80px;">
+                <div>
+                    <h1 id="print-school-name">PEMERINTAH KABUPATEN SITUBONDO<br>SEKOLAH DASAR NEGERI SUMBEREJO</h1>
+                    <p id="print-address">Jl.Sumbermalang No. 26 DesaSumberejo– KecamatanBesuki</p>
+                    <p id="print-contact">Telepon 0813-2945-1695 | Laman www.sdnsumberejo.sch.id</p>
+                    <p id="print-period" style="font-weight: bold;"></p>
+                </div>
+            </div>
+
+            <div class="no-print" style="margin-bottom: 1.5rem; display: flex; gap: 10px;">
+                <button class="btn btn-primary" onclick="app.showAbsensi()"><span class="material-symbols-rounded">photo_camera</span> Absen Baru</button>
+                <button class="btn btn-outline" onclick="app.showSetup()"><span class="material-symbols-rounded">settings</span></button>
+            </div>
+
+            <div id="section-setup" class="card hidden no-print">
+                <h3>Setelan Identitas</h3>
+                <input type="text" id="input-school-name" placeholder="Nama Sekolah" oninput="app.updateBranding()">
+                <button class="btn btn-sm" onclick="app.showSetup()">Tutup</button>
+            </div>
+
+            <div id="section-absensi" class="card hidden no-print">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3>Kamera Presensi</h3>
+                    <button class="btn btn-outline btn-sm" onclick="app.switchCamera()">
+                        <span class="material-symbols-rounded">cached</span> Balik Kamera
+                    </button>
+                </div>
+                <label>Nama Guru:</label>
+                <select id="select-guru"></select>
+                <label>Status Kehadiran:</label>
+                <select id="select-status">
+                    <option value="H">Hadir</option>
+                    <option value="S">Sakit</option>
+                    <option value="I">Izin</option>
+                    <option value="A">Alfa</option>
+                </select>
+                <div id="video-container">
+                    <video id="video" autoplay playsinline></video>
+                    <canvas id="canvas" class="hidden"></canvas>
+                </div>
+                <button class="btn btn-primary" style="width: 100%; margin-top: 1.5rem;" onclick="app.takePhoto()">
+                    <span class="material-symbols-rounded">verified_user</span> Simpan Kehadiran
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h3>Rekap Kehadiran Bulanan</h3>
+                    <div style="display: flex; gap: 5px;">
+                        <button class="btn btn-success btn-sm" onclick="app.exportExcel()">Excel</button>
+                        <button class="btn btn-outline btn-sm" onclick="window.print()">Cetak</button>
+                    </div>
+                </div>
+
+                <div class="no-print" style="display: flex; gap: 8px; margin-bottom: 1rem; background: var(--bg-body); padding: 10px; border-radius: 12px;">
+                    <select id="f-month" style="margin:0"></select>
+                    <select id="f-year" style="margin:0"></select>
+                    <button class="btn btn-primary btn-sm" onclick="app.applyFilter()">Tampilkan</button>
+                </div>
+
+                <div class="table-container">
+                    <table id="attendance-table">
+                        <thead>
+                            <tr>
+                                <th rowspan="2">NO</th>
+                                <th rowspan="2">Nama Guru</th>
+                                <th colspan="31">Tanggal</th>
+                                <th colspan="5">Keterangan</th>
+                            </tr>
+                            <tr id="date-headers">
+                                <!-- Days 1-31 will be generated by JS -->
+                            </tr>
+                        </thead>
+                        <tbody id="table-body">
+                            <!-- Table rows will be generated by JS -->
+                        </tbody>
+                        <tfoot>
+                            <tr id="summary-row">
+                                <!-- Summary will be generated by JS -->
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            @SDN Sumberejo-Muhammad Sholeh,S.Pd.,Gr
+        </footer>
+    </section>
+
+    <script>
+        const app = {
+            state: {
+                currentFacingMode: 'user',
+                stream: null,
+                // Urutan guru sesuai dengan database Excel
+                teachers: [
+                    { id: 1, name: "Masykur, S.Pd" },
+                    { id: 2, name: "Murni Hidayah Dwi Cahyani, S.Pd" },
+                    { id: 3, name: "Sugiyantoro, S.Pd, M.Pd" },
+                    { id: 4, name: "Muhammad Sholeh, S.Pd.,Gr" },
+                    { id: 5, name: "Holifatul Jannah, S.Pd" },
+                    { id: 6, name: "Masruah Huzniyah, S.Pd" },
+                    { id: 7, name: "Susia Handayani, S.Pd" },
+                    { id: 8, name: "Mas Evan, S.Pd" },
+                    { id: 9, name: "Muhammad Syaidul Anam, S.Ag" },
+                    { id: 10, name: "Nurul Hidayati, S.Pd" }
+                ],
+                attendanceData: {}, // Struktur: { teacherId: { "YYYY-M-D": "H" } }
+                logs: [],
+                config: { 
+                    name: 'PEMERINTAH KABUPATEN SITUBONDO', 
+                    schoolName: 'SEKOLAH DASAR NEGERI SUMBEREJO',
+                    address: 'Jl.Sumbermalang No. 26 DesaSumberejo– KecamatanBesuki',
+                    phone: '0813-2945-1695',
+                    website: 'www.sdnsumberejo.sch.id',
+                    email: 'admin@sdnsumberejo.sch.id',
+                    logo: 'https://i.ibb.co.com/yFBxwS4c/logo-sumberejo.png' 
+                },
+                currentMonth: new Date().getMonth() + 1,
+                currentYear: new Date().getFullYear()
+            },
+
+            init() {
+                const conf = localStorage.getItem('sag_pro_config');
+                const logs = localStorage.getItem('sag_pro_logs');
+                const attendanceData = localStorage.getItem('sag_pro_attendance');
+                
+                if (conf) this.state.config = JSON.parse(conf);
+                if (logs) this.state.logs = JSON.parse(logs);
+                if (attendanceData) this.state.attendanceData = JSON.parse(attendanceData);
+                else this.initializeAttendanceData();
+
+                this.setupUI();
+                this.renderTable();
+                this.updateBranding();
+
+                setTimeout(() => {
+                    const splash = document.getElementById('splash');
+                    if(splash) {
+                        splash.style.opacity = '0';
+                        setTimeout(() => splash.remove(), 500);
+                    }
+                }, 1200);
+
+                document.getElementById('login-form').onsubmit = (e) => { e.preventDefault(); this.login(); };
+            },
+
+            initializeAttendanceData() {
+                this.state.teachers.forEach(teacher => {
+                    if (!this.state.attendanceData[teacher.id]) {
+                        this.state.attendanceData[teacher.id] = {};
+                    }
+                });
+                this.save();
+            },
+
+            setupUI() {
+                const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+                const fMonth = document.getElementById('f-month');
+                fMonth.innerHTML = months.map((m, i) => `<option value="${i+1}">${m}</option>`).join('');
+                fMonth.value = this.state.currentMonth;
+                
+                const fYear = document.getElementById('f-year');
+                const currentYear = new Date().getFullYear();
+                for (let y = currentYear - 2; y <= currentYear + 2; y++) {
+                    fYear.innerHTML += `<option value="${y}">${y}</option>`;
+                }
+                fYear.value = this.state.currentYear;
+
+                const selGuru = document.getElementById('select-guru');
+                this.state.teachers.forEach(t => selGuru.innerHTML += `<option value="${t.id}">${t.name}</option>`);
+
+                // Generate day headers for the table
+                const dayHeaderRow = document.getElementById('date-headers');
+                for (let i = 1; i <= 31; i++) {
+                    dayHeaderRow.innerHTML += `<th>${i}</th>`;
+                }
+                dayHeaderRow.innerHTML += `<th>H</th><th>S</th><th>I</th><th>A</th><th>%</th>`;
+            },
+
+            async startCamera() {
+                if (this.state.stream) this.state.stream.getTracks().forEach(t => t.stop());
+                try {
+                    this.state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: this.state.currentFacingMode } });
+                    const v = document.getElementById('video');
+                    v.srcObject = this.state.stream;
+                    v.classList.toggle('mirror', this.state.currentFacingMode === 'user');
+                } catch (e) { alert("Kamera error: " + e.message); }
+            },
+
+            switchCamera() {
+                this.state.currentFacingMode = this.state.currentFacingMode === 'user' ? 'environment' : 'user';
+                this.startCamera();
+            },
+
+            showAbsensi() {
+                const sec = document.getElementById('section-absensi');
+                sec.classList.toggle('hidden');
+                if (!sec.classList.contains('hidden')) {
+                    this.startCamera();
+                } else {
+                    if (this.state.stream) this.state.stream.getTracks().forEach(t => t.stop());
+                }
+            },
+
+            takePhoto() {
+                const teacherId = document.getElementById('select-guru').value;
+                const status = document.getElementById('select-status').value;
+                
+                // Gunakan TANGGAL SEKARANG untuk absensi
+                const now = new Date();
+                const day = now.getDate();
+                const month = now.getMonth() + 1;
+                const year = now.getFullYear();
+                
+                // Update attendance data untuk tanggal hari ini
+                if (!this.state.attendanceData[teacherId]) {
+                    this.state.attendanceData[teacherId] = {};
+                }
+                this.state.attendanceData[teacherId][`${year}-${month}-${day}`] = status;
+
+                // Ambil foto (opsional, tapi tetap disimpan di log)
+                const video = document.getElementById('video');
+                const canvas = document.getElementById('canvas');
+                canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+                const ctx = canvas.getContext('2d');
+                if(this.state.currentFacingMode === 'user') { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
+                ctx.drawImage(video, 0, 0);
+
+                // Add to logs
+                const log = {
+                    id: Date.now(), 
+                    teacherId: teacherId,
+                    name: this.state.teachers.find(t => t.id == teacherId).name, 
+                    status: status,
+                    date: now.toLocaleDateString('id-ID'),
+                    time: now.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'}),
+                    month: month, 
+                    year: year,
+                    day: day,
+                    photo: canvas.toDataURL('image/jpeg', 0.5)
+                };
+                this.state.logs.unshift(log);
+                
+                this.save(); 
+                this.renderTable(); // Perbarui tampilan tabel
+                this.showAbsensi(); // Tutup kamera
+                alert(`Berhasil mencatat kehadiran ${status} untuk hari ini!`);
+            },
+
+            renderTable() {
+                const tbody = document.getElementById('table-body');
+                const month = parseInt(document.getElementById('f-month').value);
+                const year = parseInt(document.getElementById('f-year').value);
+                
+                // Update print period
+                const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+                document.getElementById('print-period').textContent = `Bulan ${months[month-1]} ${year}`;
+                
+                const daysInMonth = new Date(year, month, 0).getDate();
+                tbody.innerHTML = '';
+                
+                this.state.teachers.forEach((teacher, index) => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td>${index + 1}</td><td class="name-cell">${teacher.name}</td>`;
+                    
+                    let h = 0, s = 0, i = 0, a = 0;
+                    
+                    for (let day = 1; day <= 31; day++) {
+                        const dateKey = `${year}-${month}-${day}`;
+                        const status = this.state.attendanceData[teacher.id]?.[dateKey] || '';
+                        
+                        if (day <= daysInMonth) {
+                            const cellClass = status ? `calendar-cell ${status.toLowerCase()}` : '';
+                            row.innerHTML += `<td class="${cellClass}" onclick="app.toggleAttendance(${teacher.id}, ${day}, ${month}, ${year})">${status}</td>`;
+                            
+                            if (status === 'H') h++;
+                            else if (status === 'S') s++;
+                            else if (status === 'I') i++;
+                            else if (status === 'A') a++;
+                        } else {
+                            row.innerHTML += `<td></td>`; // Sel kosong untuk hari di luar bulan
+                        }
+                    }
+                    
+                    const total = h + s + i + a;
+                    const percentage = total > 0 ? Math.round((h / total) * 100) : 0;
+                    
+                    row.innerHTML += `<td>${h}</td><td>${s}</td><td>${i}</td><td>${a}</td><td>${percentage}%</td>`;
+                    tbody.appendChild(row);
+                });
+                
+                this.renderSummaryRow(month, year, daysInMonth);
+            },
+
+            renderSummaryRow(month, year, daysInMonth) {
+                const summaryRow = document.getElementById('summary-row');
+                summaryRow.innerHTML = '<td colspan="2">JUMLAH</td>';
+                
+                let totalH = 0, totalS = 0, totalI = 0, totalA = 0;
+                
+                for (let day = 1; day <= 31; day++) {
+                    let dayCount = 0;
+                    if (day <= daysInMonth) {
+                        this.state.teachers.forEach(teacher => {
+                            const dateKey = `${year}-${month}-${day}`;
+                            const status = this.state.attendanceData[teacher.id]?.[dateKey] || '';
+                            if (status) dayCount++;
+                        });
+                    }
+                    summaryRow.innerHTML += `<td>${dayCount}</td>`;
+                }
+                
+                this.state.teachers.forEach(teacher => {
+                    for (let day = 1; day <= daysInMonth; day++) {
+                        const dateKey = `${year}-${month}-${day}`;
+                        const status = this.state.attendanceData[teacher.id]?.[dateKey] || '';
+                        if (status === 'H') totalH++;
+                        else if (status === 'S') totalS++;
+                        else if (status === 'I') totalI++;
+                        else if (status === 'A') totalA++;
+                    }
+                });
+                
+                const grandTotal = totalH + totalS + totalI + totalA;
+                const grandPercentage = grandTotal > 0 ? Math.round((totalH / grandTotal) * 100) : 0;
+                
+                summaryRow.innerHTML += `<td>${totalH}</td><td>${totalS}</td><td>${totalI}</td><td>${totalA}</td><td>${grandPercentage}%</td>`;
+            },
+
+            toggleAttendance(teacherId, day, month, year) {
+                const dateKey = `${year}-${month}-${day}`;
+                
+                if (!this.state.attendanceData[teacherId]) {
+                    this.state.attendanceData[teacherId] = {};
+                }
+                
+                const statuses = ['', 'H', 'S', 'I', 'A'];
+                const currentStatus = this.state.attendanceData[teacherId][dateKey] || '';
+                const currentIndex = statuses.indexOf(currentStatus);
+                const newStatus = statuses[(currentIndex + 1) % statuses.length];
+                
+                this.state.attendanceData[teacherId][dateKey] = newStatus;
+                
+                this.save();
+                this.renderTable();
+            },
+
+            applyFilter() {
+                this.renderTable();
+            },
+
+            exportExcel() {
+                const month = parseInt(document.getElementById('f-month').value);
+                const year = parseInt(document.getElementById('f-year').value);
+                const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+                
+                const header1 = [this.state.config.name, this.state.config.schoolName, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];
+                const header2 = [this.state.config.address, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];
+                const header3 = [`Telepon ${this.state.config.phone}`, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];
+                const header4 = [`Laman ${this.state.config.website} Pos-el ${this.state.config.email}`, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];
+                const header5 = ["NO", "Nama Guru", "Tanggal", ...Array.from({length: 30}, (_, i) => ""), "Keterangan", "", "", "", ""];
+                const header6 = ["", "", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "H", "I", "S", "A", "%"];
+                
+                const data = [];
+                const daysInMonth = new Date(year, month, 0).getDate();
+                
+                this.state.teachers.forEach((teacher, index) => {
+                    const row = [index + 1, teacher.name];
+                    let h = 0, s = 0, i = 0, a = 0;
+                    
+                    for (let day = 1; day <= 31; day++) {
+                        const dateKey = `${year}-${month}-${day}`;
+                        const status = this.state.attendanceData[teacher.id]?.[dateKey] || '';
+                        if (day <= daysInMonth) {
+                            row.push(status);
+                            if (status === 'H') h++;
+                            else if (status === 'S') s++;
+                            else if (status === 'I') i++;
+                            else if (status === 'A') a++;
+                        } else {
+                            row.push('');
+                        }
+                    }
+                    const total = h + s + i + a;
+                    const percentage = total > 0 ? Math.round((h / total) * 100) : 0;
+                    row.push(h, i, s, a, `${percentage}%`);
+                    data.push(row);
+                });
+
+                const summaryRow = ["JUMLAH", ""];
+                let totalH = 0, totalS = 0, totalI = 0, totalA = 0;
+                
+                for (let day = 1; day <= 31; day++) {
+                    let dayCount = 0;
+                    if (day <= daysInMonth) {
+                        this.state.teachers.forEach(teacher => {
+                            const dateKey = `${year}-${month}-${day}`;
+                            const status = this.state.attendanceData[teacher.id]?.[dateKey] || '';
+                            if (status) dayCount++;
+                            if (status === 'H') totalH++;
+                            else if (status === 'S') totalS++;
+                            else if (status === 'I') totalI++;
+                            else if (status === 'A') totalA++;
+                        });
+                    }
+                    summaryRow.push(dayCount);
+                }
+                
+                const grandTotal = totalH + totalS + totalI + totalA;
+                const grandPercentage = grandTotal > 0 ? Math.round((totalH / grandTotal) * 100) : 0;
+                summaryRow.push(totalH, totalI, totalS, totalA, `${grandPercentage}%`);
+                data.push(summaryRow);
+
+                const finalData = [header1, header2, header3, header4, header5, header6, ...data];
+                const ws = XLSX.utils.aoa_to_sheet(finalData);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Absensi");
+                XLSX.writeFile(wb, `Absensi_${months[month-1]}_${year}.xlsx`);
+            },
+
+            updateBranding() {
+                const name = document.getElementById('input-school-name').value || this.state.config.schoolName;
+                this.state.config.schoolName = name;
+                document.getElementById('display-school-name').innerText = name;
+                document.getElementById('print-school-name').innerHTML = `${this.state.config.name}<br>${this.state.config.schoolName}`;
+                document.getElementById('print-address').innerText = this.state.config.address;
+                document.getElementById('print-contact').innerText = `Telepon ${this.state.config.phone} | Laman ${this.state.config.website}`;
+                document.getElementById('display-logo').src = this.state.config.logo;
+                document.getElementById('login-logo').src = this.state.config.logo;
+                this.save();
+            },
+
+            handleLogoUpload(e) {
+                const reader = new FileReader();
+                reader.onload = () => { this.state.config.logo = reader.result; this.updateBranding(); };
+                if(e.target.files[0]) reader.readAsDataURL(e.target.files[0]);
+            },
+
+            save() { 
+                localStorage.setItem('sag_pro_config', JSON.stringify(this.state.config)); 
+                localStorage.setItem('sag_pro_logs', JSON.stringify(this.state.logs)); 
+                localStorage.setItem('sag_pro_attendance', JSON.stringify(this.state.attendanceData)); 
+            },
+            login() {
+                if(document.getElementById('username').value === 'adminks' && document.getElementById('password').value === 'admin123') {
+                    document.getElementById('login-view').classList.add('hidden');
+                    document.getElementById('app-view').classList.remove('hidden');
+                } else alert("Username atau Password salah!");
+            },
+            logout() { location.reload(); },
+            showSetup() { document.getElementById('section-setup').classList.toggle('hidden'); },
+            toggleDarkMode() { document.body.classList.toggle('dark-mode'); },
+            delete(id) { 
+                if(confirm('Hapus log ini?')) { 
+                    this.state.logs = this.state.logs.filter(l => l.id !== id); 
+                    this.save(); 
+                    // Tidak perlu renderTable karena delete hanya menghapus log, bukan data absensi
+                } 
+            }
+        };
+
+        app.init();
+    </script>
+</body>
+</html>
